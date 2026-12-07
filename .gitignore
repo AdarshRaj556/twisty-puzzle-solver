@@ -1,0 +1,15 @@
+node_modules/
+dist/
+engine/build/
+build/
+demo/
+*.pdf
+*.mp4
+*.webm
+*.gif
+*.png
+*.log
+.DS_Store
+.vscode/
+.idea/
+.env
