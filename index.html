@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Twisty Puzzle Builder</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+        display: flex;
+        height: 100vh;
+        background: #1b1d22;
+        color: #e8e8e8;
+      }
+      #panel {
+        width: 400px;
+        padding: 12px;
+        overflow-y: auto;
+        box-sizing: border-box;
+        background: #24272e;
+      }
+      #view {
+        flex: 1;
+        position: relative;
+      }
+      #view canvas {
+        display: block;
+      }
+      h3 {
+        margin: 16px 0 6px 0;
+        font-size: 14px;
+        border-top: 1px solid #3a3e47;
+        padding-top: 10px;
+      }
+      h3:first-child {
+        border-top: none;
+        margin-top: 0;
+      }
+      select,
+      button,
+      textarea,
+      input {
+        font-size: 13px;
+      }
+      input[type="number"] {
+        width: 46px;
+      }
+      .planeRow {
+        white-space: nowrap;
+      }
+      textarea {
+        width: 100%;
+        height: 120px;
+        box-sizing: border-box;
+        font-family: monospace;
+      }
+      button {
+        margin: 2px;
+        cursor: pointer;
+      }
+      .row {
+        margin: 4px 0;
+      }
+      .planeRow {
+        margin: 3px 0;
+      }
+      .planeRow span {
+        font-size: 11px;
+        color: #aaa;
+      }
+      .message {
+        font-size: 12px;
+        color: #aaa;
+      }
+      .error {
+        color: #ff7b7b;
+      }
+      #palette {
+        max-height: 200px;
+        overflow-y: auto;
+        margin: 6px 0;
+      }
+      .chip {
+        width: 38px;
+        height: 30px;
+        margin: 2px;
+        border: 2px solid #555;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .chip.selected {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 2px #4a90ff;
+      }
+      .chip.bad {
+        border-color: #ff5555;
+      }
+      .stepChip {
+        display: inline-block;
+        margin: 1px;
+        padding: 1px 5px;
+        border: 1px solid #555;
+        border-radius: 3px;
+        font-family: monospace;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .stepChip.done {
+        background: #2f4f3a;
+      }
+      .stepChip.current {
+        background: #4a90ff;
+        color: #ffffff;
+      }
+      #moveChips {
+        max-height: 130px;
+        overflow-y: auto;
+        margin-top: 6px;
+      }
+      #engineResponse {
+        height: 90px;
+      }
+      #player {
+        display: none;
+        margin-top: 6px;
+      }
+      .tool {
+        background: #2c3038;
+        padding: 6px;
+        margin: 6px 0;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="panel">
+      <h3>Start from</h3>
+      <select id="presetSelect"></select>
+
+      <h3>1. Shape</h3>
+      <div class="message">The shape is everything inside all the planes below.</div>
+      <div class="tool">
+        <div class="row">
+          Box half sizes
+          <input id="boxX" type="number" step="0.5" value="1" />
+          <input id="boxY" type="number" step="0.5" value="1" />
+          <input id="boxZ" type="number" step="0.5" value="1" />
+          <button id="boxButton">Make box</button>
+        </div>
+        <div class="row">
+          Prism sides
+          <input id="prismSides" type="number" step="1" value="6" />
+          half height
+          <input id="prismHeight" type="number" step="0.5" value="1" />
+          <button id="prismButton">Make prism</button>
+        </div>
+        <div class="row">
+          Pyramid sides
+          <input id="pyramidSides" type="number" step="1" value="4" />
+          height
+          <input id="pyramidHeight" type="number" step="0.5" value="2" />
+          <button id="pyramidButton">Make pyramid</button>
+        </div>
+      </div>
+      <div class="message">Shape planes: normal x, y, z and distance</div>
+      <div id="shapeRows"></div>
+      <button id="addShapePlane">Add plane (cuts a corner off)</button>
+
+      <h3>2. Cuts</h3>
+      <div class="tool">
+        <div class="row">
+          Face <select id="faceSelect"></select>
+          <label><input type="checkbox" id="sameKindBox" checked /> all faces of the same kind</label>
+        </div>
+        <div class="row">
+          Position <input id="depthSlider" type="range" min="-0.9" max="0.9" step="0.05" value="0" />
+          <span id="depthLabel">0</span>
+          <button id="addDepthCut">Add cut</button>
+        </div>
+        <div class="row">
+          Divide into <input id="layerCount" type="number" step="1" value="3" /> layers
+          <button id="addEvenCuts">Add cuts</button>
+        </div>
+      </div>
+      <div class="message">Cut planes: normal x, y, z and distance</div>
+      <div id="cutRows"></div>
+      <button id="addCutPlane">Add cut plane</button>
+      <button id="clearCuts">Clear cuts</button>
+
+      <h3>3. Paint the puzzle</h3>
+      <div class="row">
+        Label stickers with
+        <select id="labelSelect">
+          <option value="colors">colors</option>
+          <option value="numbers">numbers</option>
+        </select>
+      </div>
+      <div class="row">
+        Painting the
+        <label><input type="radio" name="paintTarget" value="initial" checked /> initial state</label>
+        <label><input type="radio" name="paintTarget" value="goal" /> goal state</label>
+      </div>
+      <div class="message">Pick a color or number, then click stickers on the puzzle.</div>
+      <div id="palette"></div>
+      <div id="counts" class="message"></div>
+
+      <h3>4. Solve with the engine</h3>
+      <div class="row">
+        <button id="solveButton">Solve</button>
+        <span id="engineNote" class="message"></span>
+      </div>
+      <div id="solveStatus" class="message"></div>
+      <div id="player">
+        <div class="row">
+          <button id="restartButton" title="Back to the start">|&lt;</button>
+          <button id="backButton" title="One move back">&lt;</button>
+          <button id="playButton">Play</button>
+          <button id="forwardButton" title="One move forward">&gt;</button>
+          <button id="endButton" title="Jump to the end">&gt;|</button>
+        </div>
+        <div class="row"><input id="scrubber" type="range" min="0" max="0" value="0" style="width: 100%" /></div>
+        <div class="row">
+          <span id="progressLabel" class="message"></span>
+        </div>
+        <div class="row">
+          Speed <input id="speedSlider" type="range" min="0" max="100" value="55" />
+          <button id="copyMovesButton">Copy moves</button>
+        </div>
+        <div id="moveChips"></div>
+      </div>
+      <details>
+        <summary>Engine response</summary>
+        <textarea id="engineResponse" readonly></textarea>
+      </details>
+
+      <h3>5. Result</h3>
+      <div id="status" class="message"></div>
+      <button id="scrambleButton">Scramble</button>
+      <button id="resetButton">Set to solved</button>
+      <button id="downloadButton">Download JSON</button>
+      <h3>Moves found</h3>
+      <div id="moveList"></div>
+      <h3>Moves rejected</h3>
+      <div id="rejectedList" class="message"></div>
+
+      <h3>Advanced</h3>
+      <details>
+        <summary>Edit as JSON</summary>
+        <textarea id="editor"></textarea>
+        <button id="loadJsonButton">Load JSON</button>
+      </details>
+    </div>
+    <div id="view"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
