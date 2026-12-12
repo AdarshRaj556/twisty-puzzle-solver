@@ -99,6 +99,7 @@ function engineBridge() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === "build" ? "/twisty-puzzle-solver/" : "/",
   plugins: [engineBridge()],
-});
+}));

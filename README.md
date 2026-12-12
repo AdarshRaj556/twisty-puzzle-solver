@@ -1,5 +1,7 @@
 # Twisty Puzzle Builder and Solver
 
+[Open the live puzzle solver](https://adarshraj556.github.io/twisty-puzzle-solver/)
+
 A general toolchain for twisty puzzles. Build any convex shape in the browser, cut it into pieces, paint a start and goal state, and a C++ engine tells you whether it is solvable, impossible or invalid, then finds a solution that the viewer animates.
 
 The engine is shape-blind. It never sees geometry, only slots, tokens and permutations, so the same code solves a 2x2, a Skewb, a Megaminx or a puzzle you invented.
@@ -20,7 +22,7 @@ The engine is shape-blind. It never sees geometry, only slots, tokens and permut
 
 ## Run it
 
-Needs Node 18+, a C++17 compiler and CMake.
+Use Node 22.12 or newer, a C++17 compiler and CMake 3.16 or newer. The local engine runner uses Bash.
 
 ```bash
 npm install
@@ -32,6 +34,23 @@ npm run dev
 Open the printed address, pick a preset (2x2, 3x3, 4x4, Skewb, Pyraminx, Megaminx) or build your own, press **Scramble**, then **Solve**, then **Play**.
 
 The dev server runs the engine through `engine/tools/run_capped.sh`, which limits it to 1000 MB and 60 seconds per solve.
+
+## GitHub Pages
+
+The live demo runs the C++ solver in a Web Worker using WebAssembly. Puzzles stay in the browser. Each solve has a 60-second timeout and a 1000 MiB WebAssembly memory limit. Resetting or editing the puzzle cancels the current solve.
+
+Pushes to main run the JavaScript and native tests, compile the engine with Emscripten, and replay a solution for each playable preset before publishing the site.
+
+To preview the complete site locally, install and activate Emscripten 4.0.10, then run these commands from the project root.
+
+```bash
+npm ci
+npm run build:pages
+node engine/tools/check-wasm.mjs
+npx vite preview
+```
+
+Open the preview URL under `/twisty-puzzle-solver/`. The plain `npm run build` command only builds the frontend.
 
 ## Tests
 

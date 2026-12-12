@@ -905,7 +905,11 @@ function stopPlaying() {
   playButton.textContent = "Play";
 }
 
+let activeSolve = null;
+
 function clearSolveResult() {
+  activeSolve?.abort();
+  activeSolve = null;
   stopPlaying();
   stopFlash();
   solution = null;
@@ -1111,17 +1115,42 @@ function showEngineAnswer(response) {
   }
 }
 
+function solveInBrowser(body, signal) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(import.meta.env.BASE_URL + "solver-worker.js", { type: "module" });
+    const timeout = setTimeout(() => finish({ status: "unknown", reason: "time_limit" }), 60000);
+    function finish(answer) {
+      clearTimeout(timeout);
+      worker.terminate();
+      signal.removeEventListener("abort", cancel);
+      if (answer) resolve(answer);
+      else reject(new Error("Worker stopped"));
+    }
+    const cancel = () => finish();
+    signal.addEventListener("abort", cancel);
+    worker.onmessage = event => finish(event.data);
+    worker.onerror = cancel;
+    worker.postMessage(body);
+  });
+}
+
 async function solveNow() {
+  if (isTurning) return;
   clearSolveResult();
+  activeSolve = new AbortController();
+  const { signal } = activeSolve;
   solveStatus.textContent = "Solving...";
   const body = { puzzle: makeEnginePuzzle(), current: states.initial, goal: states.goal };
   try {
-    const reply = await fetch("/api/solve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const response = await reply.json();
+    const response = import.meta.env.PROD
+      ? await solveInBrowser(body, signal)
+      : await fetch("/api/solve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal,
+        }).then(reply => reply.json());
+    if (signal.aborted) return;
     if (response.reason === "engine_not_built") {
       solveStatus.className = "message error";
       solveStatus.textContent = "The engine is not built yet. Run: cmake -S engine -B engine/build && cmake --build engine/build";
@@ -1129,12 +1158,19 @@ async function solveNow() {
     }
     showEngineAnswer(response);
   } catch (error) {
+    if (signal.aborted) return;
     solveStatus.className = "message error";
-    solveStatus.textContent = "Could not reach the engine. Is the dev server (npm run dev) running?";
+    solveStatus.textContent = import.meta.env.PROD
+      ? "Could not start the browser solver. Reload the page and try again."
+      : "Could not reach the engine. Is the dev server (npm run dev) running?";
   }
 }
 
 async function checkEngine() {
+  if (import.meta.env.PROD) {
+    engineNote.textContent = "Runs in your browser";
+    return;
+  }
   try {
     const reply = await fetch("/api/engine-status");
     const status = await reply.json();

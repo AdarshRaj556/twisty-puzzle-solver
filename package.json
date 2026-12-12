@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test"
+    "test": "node --test",
+    "build:pages": "npm run build && emcmake cmake -S engine -B build/wasm && cmake --build build/wasm --target engine --parallel 4 && cp build/wasm/engine.mjs build/wasm/engine.wasm dist/"
   },
   "dependencies": {
     "three": "^0.187.0",

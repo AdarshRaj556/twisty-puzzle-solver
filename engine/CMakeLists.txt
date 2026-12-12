@@ -36,3 +36,12 @@ target_compile_definitions(engine_tests PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_S
 
 enable_testing()
 add_test(NAME engine_tests COMMAND engine_tests)
+
+if(EMSCRIPTEN)
+  set_target_properties(engine PROPERTIES SUFFIX ".mjs")
+  target_link_options(engine PRIVATE
+    "-sMODULARIZE=1" "-sEXPORT_ES6=1" "-sINVOKE_RUN=0"
+    "-sEXPORTED_RUNTIME_METHODS=FS,callMain"
+    "-sALLOW_MEMORY_GROWTH=1" "-sMAXIMUM_MEMORY=1000MB" "-sSTACK_SIZE=4MB"
+    "-sENVIRONMENT=worker,node")
+endif()
